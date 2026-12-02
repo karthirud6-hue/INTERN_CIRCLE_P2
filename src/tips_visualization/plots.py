@@ -1,5 +1,6 @@
 """Reusable charts for the tips dataset."""
 
+import numpy as np
 import matplotlib.pyplot as plt
 import seaborn as sns
 
@@ -109,5 +110,36 @@ def plot_tip_percentage_by_day(frame):
     ax.set_xlabel("Day of week (n = number of meals)")
     ax.set_ylabel("Average tip (% of bill)")
     ax.set_ylim(0, 20)
+    fig.tight_layout()
+    return fig
+
+
+def plot_bill_vs_tip(frame):
+    """Plot bill and tip amounts, including a reference 15% tip line."""
+    tips = prepare_tips(frame)
+    correlation = tips["total_bill"].corr(tips["tip"])
+    _configure_plot_style()
+    fig, ax = plt.subplots(figsize=(10, 6))
+    sns.scatterplot(
+        data=tips,
+        x="total_bill",
+        y="tip",
+        hue="time",
+        hue_order=MEAL_ORDER,
+        palette=MEAL_COLORS,
+        s=60,
+        alpha=0.85,
+        edgecolor="white",
+        linewidth=0.8,
+        ax=ax,
+    )
+    x = np.array([0, 55])
+    ax.plot(x, 0.15 * x, ls="--", color=NEUTRAL, lw=1.2, label="15% tip line")
+    ax.set_title(f"Bigger bills bring bigger tips (r = {correlation:.2f})")
+    ax.set_xlabel("Total bill (USD)")
+    ax.set_ylabel("Tip (USD)")
+    ax.set_xlim(0, 55)
+    ax.set_ylim(0, 11)
+    ax.legend(title="Meal", loc="upper left")
     fig.tight_layout()
     return fig
