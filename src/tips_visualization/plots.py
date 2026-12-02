@@ -46,3 +46,36 @@ def plot_bill_histogram(frame):
         legend.set_title("Meal")
     fig.tight_layout()
     return fig
+
+
+def plot_tip_boxplot(frame):
+    """Compare tip amounts across lunch and dinner."""
+    tips = prepare_tips(frame)
+    _configure_plot_style()
+    fig, ax = plt.subplots(figsize=(9, 6))
+    sns.boxplot(
+        data=tips,
+        x="time",
+        y="tip",
+        order=MEAL_ORDER,
+        hue="time",
+        hue_order=MEAL_ORDER,
+        palette=MEAL_COLORS,
+        legend=False,
+        width=0.5,
+        linewidth=1.5,
+        ax=ax,
+    )
+    medians = tips.groupby("time", observed=True)["tip"].median()
+    if "Dinner" in medians.index and "Lunch" in medians.index:
+        ax.set_title(
+            f"Dinner tips run higher: median ${medians['Dinner']:.2f} "
+            f"vs ${medians['Lunch']:.2f} at lunch"
+        )
+    else:
+        ax.set_title("Tip amounts by meal time")
+    ax.set_xlabel("Meal time")
+    ax.set_ylabel("Tip (USD)")
+    ax.set_ylim(0, None)
+    fig.tight_layout()
+    return fig
