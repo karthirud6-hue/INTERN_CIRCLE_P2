@@ -1,8 +1,11 @@
 """Reusable charts for the tips dataset."""
 
-import numpy as np
 import matplotlib.pyplot as plt
+import numpy as np
+import pandas as pd
 import seaborn as sns
+from matplotlib.axes import Axes
+from matplotlib.figure import Figure
 
 from tips_visualization.data import prepare_tips
 
@@ -18,11 +21,7 @@ def _configure_plot_style() -> None:
     plt.rcParams["text.parse_math"] = False
 
 
-def plot_bill_histogram(frame):
-    """Plot total bill distributions split by meal time."""
-    tips = prepare_tips(frame)
-    _configure_plot_style()
-    fig, ax = plt.subplots(figsize=(10, 6))
+def _draw_bill_histogram(ax: Axes, tips: pd.DataFrame) -> None:
     sns.histplot(
         data=tips,
         x="total_bill",
@@ -45,15 +44,19 @@ def plot_bill_histogram(frame):
     legend = ax.get_legend()
     if legend is not None:
         legend.set_title("Meal")
+
+
+def plot_bill_histogram(frame: pd.DataFrame) -> Figure:
+    """Plot total bill distributions split by meal time."""
+    tips = prepare_tips(frame)
+    _configure_plot_style()
+    fig, ax = plt.subplots(figsize=(10, 6))
+    _draw_bill_histogram(ax, tips)
     fig.tight_layout()
     return fig
 
 
-def plot_tip_boxplot(frame):
-    """Compare tip amounts across lunch and dinner."""
-    tips = prepare_tips(frame)
-    _configure_plot_style()
-    fig, ax = plt.subplots(figsize=(9, 6))
+def _draw_tip_boxplot(ax: Axes, tips: pd.DataFrame) -> None:
     sns.boxplot(
         data=tips,
         x="time",
@@ -78,13 +81,19 @@ def plot_tip_boxplot(frame):
     ax.set_xlabel("Meal time")
     ax.set_ylabel("Tip (USD)")
     ax.set_ylim(0, None)
+
+
+def plot_tip_boxplot(frame: pd.DataFrame) -> Figure:
+    """Compare tip amounts across lunch and dinner."""
+    tips = prepare_tips(frame)
+    _configure_plot_style()
+    fig, ax = plt.subplots(figsize=(9, 6))
+    _draw_tip_boxplot(ax, tips)
     fig.tight_layout()
     return fig
 
 
-def plot_tip_percentage_by_day(frame):
-    """Plot average tip percentage by day with sample counts."""
-    tips = prepare_tips(frame)
+def _draw_tip_percentage_by_day(ax: Axes, tips: pd.DataFrame) -> None:
     by_day = (
         tips.groupby("day", observed=True)["tip_pct"]
         .agg(["mean", "count"])
@@ -94,8 +103,6 @@ def plot_tip_percentage_by_day(frame):
     if by_day.empty:
         raise ValueError("No rows have a supported day value.")
 
-    _configure_plot_style()
-    fig, ax = plt.subplots(figsize=(9, 6))
     bars = ax.bar(by_day.index, by_day["mean"], color=NEUTRAL, width=0.6)
     ax.bar_label(bars, fmt="%.1f%%", padding=4)
     ax.set_xticks(range(len(by_day)))
@@ -110,16 +117,20 @@ def plot_tip_percentage_by_day(frame):
     ax.set_xlabel("Day of week (n = number of meals)")
     ax.set_ylabel("Average tip (% of bill)")
     ax.set_ylim(0, 20)
+
+
+def plot_tip_percentage_by_day(frame: pd.DataFrame) -> Figure:
+    """Plot average tip percentage by day with sample counts."""
+    tips = prepare_tips(frame)
+    _configure_plot_style()
+    fig, ax = plt.subplots(figsize=(9, 6))
+    _draw_tip_percentage_by_day(ax, tips)
     fig.tight_layout()
     return fig
 
 
-def plot_bill_vs_tip(frame):
-    """Plot bill and tip amounts, including a reference 15% tip line."""
-    tips = prepare_tips(frame)
+def _draw_bill_vs_tip(ax: Axes, tips: pd.DataFrame) -> None:
     correlation = tips["total_bill"].corr(tips["tip"])
-    _configure_plot_style()
-    fig, ax = plt.subplots(figsize=(10, 6))
     sns.scatterplot(
         data=tips,
         x="total_bill",
@@ -141,17 +152,21 @@ def plot_bill_vs_tip(frame):
     ax.set_xlim(0, 55)
     ax.set_ylim(0, 11)
     ax.legend(title="Meal", loc="upper left")
+
+
+def plot_bill_vs_tip(frame: pd.DataFrame) -> Figure:
+    """Plot bill and tip amounts, including a reference 15% tip line."""
+    tips = prepare_tips(frame)
+    _configure_plot_style()
+    fig, ax = plt.subplots(figsize=(10, 6))
+    _draw_bill_vs_tip(ax, tips)
     fig.tight_layout()
     return fig
 
 
-def plot_correlation_heatmap(frame):
-    """Plot correlations among bill amount, tip amount, and party size."""
-    tips = prepare_tips(frame)
+def _draw_correlation_heatmap(ax: Axes, tips: pd.DataFrame) -> None:
     corr = tips[["total_bill", "tip", "size"]].corr()
     labels = ["Total bill (USD)", "Tip (USD)", "Party size (people)"]
-    _configure_plot_style()
-    fig, ax = plt.subplots(figsize=(9, 7))
     sns.heatmap(
         corr,
         annot=True,
@@ -175,5 +190,35 @@ def plot_correlation_heatmap(frame):
     )
     ax.tick_params(axis="x", rotation=0)
     ax.tick_params(axis="y", rotation=0)
+
+
+def plot_correlation_heatmap(frame: pd.DataFrame) -> Figure:
+    """Plot correlations among bill amount, tip amount, and party size."""
+    tips = prepare_tips(frame)
+    _configure_plot_style()
+    fig, ax = plt.subplots(figsize=(9, 7))
+    _draw_correlation_heatmap(ax, tips)
     fig.tight_layout()
+    return fig
+
+
+def plot_dashboard(frame: pd.DataFrame) -> Figure:
+    """Compose the four main charts into one dashboard figure."""
+    tips = prepare_tips(frame)
+    _configure_plot_style()
+    fig, axes = plt.subplots(2, 2, figsize=(16, 11))
+    _draw_bill_histogram(axes[0, 0], tips)
+    _draw_tip_boxplot(axes[0, 1], tips)
+    _draw_tip_percentage_by_day(axes[1, 0], tips)
+    _draw_bill_vs_tip(axes[1, 1], tips)
+
+    for ax in axes.flat:
+        ax.title.set_fontsize(12.5)
+    fig.suptitle(
+        "Restaurant tips: bills cluster at $10-$25, dinner tips higher, "
+        f"tip % averages {tips['tip_pct'].mean():.1f}%",
+        fontsize=16,
+        fontweight="bold",
+    )
+    fig.tight_layout(rect=(0, 0, 1, 0.96))
     return fig
