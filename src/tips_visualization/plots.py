@@ -143,3 +143,37 @@ def plot_bill_vs_tip(frame):
     ax.legend(title="Meal", loc="upper left")
     fig.tight_layout()
     return fig
+
+
+def plot_correlation_heatmap(frame):
+    """Plot correlations among bill amount, tip amount, and party size."""
+    tips = prepare_tips(frame)
+    corr = tips[["total_bill", "tip", "size"]].corr()
+    labels = ["Total bill (USD)", "Tip (USD)", "Party size (people)"]
+    _configure_plot_style()
+    fig, ax = plt.subplots(figsize=(9, 7))
+    sns.heatmap(
+        corr,
+        annot=True,
+        fmt=".2f",
+        vmin=-1,
+        vmax=1,
+        center=0,
+        cmap="PuOr",
+        square=True,
+        linewidths=2,
+        linecolor="white",
+        cbar_kws={"label": "Correlation (r)"},
+        xticklabels=labels,
+        yticklabels=labels,
+        annot_kws={"size": 13},
+        ax=ax,
+    )
+    ax.set_title(
+        "Bill and tip move together most "
+        f"(r = {corr.loc['total_bill', 'tip']:.2f})"
+    )
+    ax.tick_params(axis="x", rotation=0)
+    ax.tick_params(axis="y", rotation=0)
+    fig.tight_layout()
+    return fig
