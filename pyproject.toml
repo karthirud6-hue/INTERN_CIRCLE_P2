@@ -15,6 +15,9 @@ dependencies = [
     "seaborn>=0.13",
 ]
 
+[project.scripts]
+tips-viz = "tips_visualization.cli:main"
+
 [project.optional-dependencies]
 test = ["pytest>=8.0"]
 
