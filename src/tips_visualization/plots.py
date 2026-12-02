@@ -79,3 +79,35 @@ def plot_tip_boxplot(frame):
     ax.set_ylim(0, None)
     fig.tight_layout()
     return fig
+
+
+def plot_tip_percentage_by_day(frame):
+    """Plot average tip percentage by day with sample counts."""
+    tips = prepare_tips(frame)
+    by_day = (
+        tips.groupby("day", observed=True)["tip_pct"]
+        .agg(["mean", "count"])
+        .reindex(DAY_ORDER)
+        .dropna(subset=["mean"])
+    )
+    if by_day.empty:
+        raise ValueError("No rows have a supported day value.")
+
+    _configure_plot_style()
+    fig, ax = plt.subplots(figsize=(9, 6))
+    bars = ax.bar(by_day.index, by_day["mean"], color=NEUTRAL, width=0.6)
+    ax.bar_label(bars, fmt="%.1f%%", padding=4)
+    ax.set_xticks(range(len(by_day)))
+    ax.set_xticklabels(
+        [f"{day}\n(n={count})" for day, count in zip(by_day.index, by_day["count"])]
+    )
+    best, worst = by_day["mean"].idxmax(), by_day["mean"].idxmin()
+    ax.set_title(
+        f"Tip % barely changes by day: {by_day['mean'].min():.1f}% ({worst}) "
+        f"to {by_day['mean'].max():.1f}% ({best})"
+    )
+    ax.set_xlabel("Day of week (n = number of meals)")
+    ax.set_ylabel("Average tip (% of bill)")
+    ax.set_ylim(0, 20)
+    fig.tight_layout()
+    return fig
